@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Bentuk satu field:
  *   id, kind (text|photo|qr), label, enabled, x, y, w, h (mm),
- *   content (teks dengan placeholder {nama}, {peran}, …), font (display|sans|mono),
+ *   content (teks dengan placeholder {nama}, {peran}, …), font (display|sans|mono|raleway),
  *   weight (400–800), italic, size (pt), color, align (left|center|right),
  *   uppercase, letter_spacing (em), bg (warna latar, opsional), radius (mm),
  *   border (warna bingkai, opsional)

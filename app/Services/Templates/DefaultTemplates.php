@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Template bawaan yang meniru desain FigCraft ("03 · ID Card & Sertifikat").
- * Latar diekspor dari FigCraft tanpa lapisan dinamis (resources/templates),
- * posisi field dikonversi dari piksel desain ke mm (ID Card 6 px/mm,
- * sertifikat 4 px/mm).
+ * Template bawaan. ID Card meniru desain FigCraft ("03 · ID Card & Sertifikat"),
+ * sertifikat memakai desain Canva "Piagam Penghargaan" Kwarran Kepenuhan.
+ * Latar disimpan tanpa lapisan dinamis (resources/templates), posisi field
+ * dikonversi dari piksel desain ke mm.
  */
 class DefaultTemplates
 {
@@ -24,14 +24,56 @@ class DefaultTemplates
         }
 
         foreach (self::definitions() as $definition) {
-            $background = $definition['background'];
-            unset($definition['background']);
-
-            $path = 'templates/'.Str::uuid().'.png';
-            Storage::disk((string) config('camp.private_disk'))->put($path, (string) file_get_contents(resource_path("templates/{$background}")));
-
-            Template::query()->create([...$definition, 'background_path' => $path, 'is_active' => true]);
+            self::create($definition);
         }
+    }
+
+    /**
+     * Hapus semua template sertifikat lama beserta gambar latarnya, lalu pasang
+     * sertifikat bawaan sebagai satu-satunya template sertifikat aktif.
+     * Tidak melakukan apa-apa bila belum ada template sertifikat sama sekali
+     * (instalasi baru memakai install()).
+     *
+     * @return int jumlah template lama yang dihapus
+     */
+    public static function replaceCertificates(): int
+    {
+        $old = Template::query()->where('type', TemplateType::Certificate)->get();
+
+        if ($old->isEmpty()) {
+            return 0;
+        }
+
+        $disk = Storage::disk((string) config('camp.private_disk'));
+
+        foreach ($old as $template) {
+            if ($template->background_path && $disk->exists($template->background_path)) {
+                $disk->delete($template->background_path);
+            }
+
+            // generated_files.template_id otomatis menjadi null (nullOnDelete).
+            $template->delete();
+        }
+
+        foreach (self::definitions() as $definition) {
+            if ($definition['type'] === TemplateType::Certificate) {
+                self::create($definition);
+            }
+        }
+
+        return $old->count();
+    }
+
+    /** @param  array<string, mixed>  $definition */
+    private static function create(array $definition): Template
+    {
+        $background = $definition['background'];
+        unset($definition['background']);
+
+        $path = 'templates/'.Str::uuid().'.png';
+        Storage::disk((string) config('camp.private_disk'))->put($path, (string) file_get_contents(resource_path("templates/{$background}")));
+
+        return Template::query()->create([...$definition, 'background_path' => $path, 'is_active' => true]);
     }
 
     /** @return list<array<string, mixed>> */
@@ -62,7 +104,7 @@ class DefaultTemplates
             [
                 'type' => TemplateType::Certificate,
                 'applies_to' => TemplateTarget::All,
-                'name' => 'Sertifikat 2026',
+                'name' => 'Sertifikat Kwarran Kepenuhan 2026',
                 'background' => 'sertifikat.png',
                 'width_mm' => $certificate['width'],
                 'height_mm' => $certificate['height'],
@@ -85,20 +127,19 @@ class DefaultTemplates
         ];
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Sertifikat "Piagam Penghargaan" Kwarran Kepenuhan: nomor, keterangan
+     * lomba, tanda tangan, dan stempel sudah tercetak di gambar latar
+     * (2000 × 1414 px, ±6,73 px/mm). Hanya nama dan peran yang diisi,
+     * masing-masing di tengah pita emasnya.
+     *
+     * @return list<array<string, mixed>>
+     */
     private static function certificateFields(): array
     {
-        $year = config('camp.event_year');
-
         return [
-            self::text('Nama', '{nama}', x: 23.5, y: 93, w: 250, h: 18.75, font: 'display', weight: 700, italic: true, size: 39.7),
-            self::text('Keterangan', 'atas partisipasinya sebagai {peran_lengkap}, {gudep} – {sekolah}, {alamat}, dalam kegiatan Perkemahan Lomba Tingkat II Tahun {tahun}.', x: 53.5, y: 120, w: 190, h: 14, size: 12, color: '#4A3A36'),
-            self::text('Tempat & tanggal', "Sleman, 20 Desember {$year}\nKetua Panitia", x: 40, y: 155, w: 65, h: 10.5, size: 9.2, weight: 500, color: '#4A3A36'),
-            self::text('Nama ketua panitia', 'Nama Ketua Panitia', x: 40, y: 180, w: 65, h: 4.5, size: 9.9, weight: 700),
-            self::text('Mengetahui', "Mengetahui,\nKetua Kwartir Cabang", x: 192, y: 155, w: 65, h: 10.5, size: 9.2, weight: 500, color: '#4A3A36'),
-            self::text('Nama ketua kwarcab', 'Nama Ketua Kwarcab', x: 192, y: 180, w: 65, h: 4.5, size: 9.9, weight: 700),
-            self::qr('QR verifikasi', x: 263, y: 170, size: 16.5),
-            self::text('Nomor seri', 'No. {nomor_seri}  ·  verifikasi: /verify/{nomor_seri}', x: 175, y: 188, w: 103, h: 2.75, size: 6.4, weight: 500, color: '#9A8A84', align: 'right'),
+            self::text('Nama', '{nama}', x: 69.7, y: 70, w: 158, h: 21.5, font: 'raleway', weight: 500, size: 50, color: '#6A0F18'),
+            self::text('Sebagai', '{sebagai}', x: 107.5, y: 108.2, w: 83, h: 21.5, font: 'raleway', weight: 500, size: 38, color: '#6A0F18'),
         ];
     }
 

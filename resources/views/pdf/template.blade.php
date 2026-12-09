@@ -6,6 +6,7 @@
         'display' => "'Playfair Display', serif",
         'sans' => "'Plus Jakarta Sans', sans-serif",
         'mono' => "'DejaVu Sans Mono', monospace",
+        'raleway' => "'Raleway', sans-serif",
     ];
     $mm = fn ($value) => round((float) $value, 3).'mm';
     // Teks dalam pita berlatar (mis. peran): ditengahkan vertikal dengan padding.
@@ -30,6 +31,8 @@
     @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 600; font-style: normal; src: url('{{ $fontDir }}/PlusJakartaSans_600SemiBold.ttf'); }
     @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-style: normal; src: url('{{ $fontDir }}/PlusJakartaSans_700Bold.ttf'); }
     @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-style: normal; src: url('{{ $fontDir }}/PlusJakartaSans_800ExtraBold.ttf'); }
+    @font-face { font-family: 'Raleway'; font-weight: 400; font-style: normal; src: url('{{ $fontDir }}/Raleway_400Regular.ttf'); }
+    @font-face { font-family: 'Raleway'; font-weight: 500; font-style: normal; src: url('{{ $fontDir }}/Raleway_500Medium.ttf'); }
 
     @page { margin: 0; }
     * { margin: 0; padding: 0; }
@@ -92,11 +95,15 @@
                 @else
                     @php
                         $text = $subject->interpolate((string) ($field['content'] ?? ''));
+                        $fontSize = \App\Services\Pdf\TextFit::size($text, $field);
+                        // Teks yang diperkecil tetap di tengah baris ukuran aslinya.
+                        $shift = \App\Services\Pdf\TextFit::offset($text, $field);
                         $style = $box.$radius
                             .'font-family: '.($fontFamilies[$field['font'] ?? 'sans'] ?? $fontFamilies['sans']).';'
                             .'font-weight: '.((int) ($field['weight'] ?? 400)).';'
                             .'font-style: '.(! empty($field['italic']) ? 'italic' : 'normal').';'
-                            .'font-size: '.\App\Services\Pdf\TextFit::size($text, $field).'pt;'
+                            .'font-size: '.$fontSize.'pt;'
+                            .($shift > 0 ? 'padding-top: '.$mm($shift).';' : '')
                             .'color: '.($field['color'] ?? '#2A1416').';'
                             .'text-align: '.($field['align'] ?? 'center').';'
                             .(! empty($field['uppercase']) ? 'text-transform: uppercase;' : '')

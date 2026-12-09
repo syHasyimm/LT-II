@@ -8,7 +8,7 @@ export type TemplateField = {
     w: number;
     h: number;
     content?: string | null;
-    font?: 'display' | 'sans' | 'mono' | null;
+    font?: 'display' | 'sans' | 'mono' | 'raleway' | null;
     weight?: number | null;
     italic?: boolean | null;
     size?: number | null;

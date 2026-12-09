@@ -29,6 +29,8 @@ final readonly class RenderSubject
                 'nama' => $member->name,
                 'peran' => $isPembina ? 'Pembina Pendamping' : "Peserta · Regu {$group}",
                 'peran_lengkap' => $isPembina ? 'Pembina Pendamping' : "Peserta Regu {$group}",
+                // Peran singkat untuk pita "Sebagai" di sertifikat.
+                'sebagai' => $member->role->label(),
                 'gudep' => $gudep->name,
                 'sekolah' => $gudep->institution,
                 'npsn' => $gudep->npsn ?? '',
@@ -52,6 +54,7 @@ final readonly class RenderSubject
                 'nama' => 'Aisyah Putri Ramadhani',
                 'peran' => 'Peserta · Regu Putri',
                 'peran_lengkap' => 'Peserta Regu Putri',
+                'sebagai' => 'Peserta',
                 'gudep' => 'Gudep 07.041',
                 'sekolah' => 'SMPN 3 Sleman',
                 'npsn' => '20404123',

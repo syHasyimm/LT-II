@@ -19,6 +19,9 @@ export default defineConfig({
                 bunny('Playfair Display', {
                     weights: [600, 700],
                 }),
+                bunny('Raleway', {
+                    weights: [400, 500],
+                }),
             ],
         }),
         inertia(),

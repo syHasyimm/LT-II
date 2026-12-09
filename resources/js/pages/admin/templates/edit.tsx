@@ -45,6 +45,7 @@ const fontFamily: Record<string, string> = {
     display: "'Playfair Display', serif",
     sans: "'Plus Jakarta Sans', sans-serif",
     mono: "'DejaVu Sans Mono', ui-monospace, monospace",
+    raleway: "'Raleway', sans-serif",
 };
 
 const presets: { label: string; build: () => Omit<TemplateField, 'id'> }[] = [
@@ -174,7 +175,9 @@ function fitSize(text: string, field: TemplateField): number {
         return size;
     }
 
-    let factor = { display: 0.54, sans: 0.56, mono: 0.6 }[field.font ?? 'sans'];
+    let factor = { display: 0.54, sans: 0.56, mono: 0.6, raleway: 0.6 }[
+        field.font ?? 'sans'
+    ];
     factor += field.uppercase ? 0.08 : 0;
     factor += (field.weight ?? 400) >= 700 ? 0.03 : 0;
     const available = field.w - (field.bg ? sizeMm * 1.2 : 0);
@@ -183,7 +186,7 @@ function fitSize(text: string, field: TemplateField): number {
 
     return estimated <= available
         ? size
-        : Math.max(size * 0.6, (size * available) / estimated);
+        : Math.max(size * 0.4, (size * available) / estimated);
 }
 
 /** Editor visual template ID Card / Sertifikat (desain D3, FR-TPL-04). */
@@ -789,6 +792,11 @@ function Canvas({
                         );
                     } else {
                         const text = interpolate(field.content ?? '');
+                        const size = fitSize(text, field);
+                        // Teks yang diperkecil tetap di tengah baris ukuran aslinya (PDF: TextFit::offset).
+                        const shift = field.bg
+                            ? 0
+                            : (((field.size ?? 8) - size) * PT_TO_MM * 1.2) / 2;
                         content = (
                             <div
                                 className="size-full whitespace-pre-line"
@@ -799,8 +807,8 @@ function Canvas({
                                     fontStyle: field.italic
                                         ? 'italic'
                                         : 'normal',
-                                    fontSize:
-                                        fitSize(text, field) * PT_TO_MM * scale,
+                                    fontSize: size * PT_TO_MM * scale,
+                                    paddingTop: shift * scale,
                                     color: field.color ?? '#2A1416',
                                     textAlign: field.align ?? 'center',
                                     textTransform: field.uppercase
@@ -880,6 +888,7 @@ function PropertyPanel({
             '{nama}',
             '{peran}',
             '{peran_lengkap}',
+            '{sebagai}',
             '{gudep}',
             '{sekolah}',
             '{npsn}',
@@ -1005,6 +1014,7 @@ function PropertyPanel({
                         >
                             <option value="display">Playfair Display</option>
                             <option value="sans">Plus Jakarta Sans</option>
+                            <option value="raleway">Raleway</option>
                             <option value="mono">Monospace</option>
                         </select>
                         <div className="grid grid-cols-2 gap-2">

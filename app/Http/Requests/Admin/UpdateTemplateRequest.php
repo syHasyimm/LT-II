@@ -38,7 +38,7 @@ class UpdateTemplateRequest extends FormRequest
             'fields.*.w' => ['required', 'numeric', 'min:1', 'max:'.($template->width_mm + 50)],
             'fields.*.h' => ['required', 'numeric', 'min:1', 'max:'.($template->height_mm + 50)],
             'fields.*.content' => ['nullable', 'string', 'max:500'],
-            'fields.*.font' => ['nullable', Rule::in(['display', 'sans', 'mono'])],
+            'fields.*.font' => ['nullable', Rule::in(['display', 'sans', 'mono', 'raleway'])],
             'fields.*.weight' => ['nullable', 'integer', Rule::in([400, 500, 600, 700, 800])],
             'fields.*.italic' => ['nullable', 'boolean'],
             'fields.*.size' => ['nullable', 'numeric', 'min:3', 'max:120'],

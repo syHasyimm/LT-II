@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\TemplateType;
 use App\Models\Gudep;
+use App\Models\Member;
 use App\Models\Template;
 use App\Services\Pdf\QrCodeService;
 use App\Services\Pdf\RenderSubject;
@@ -29,6 +31,25 @@ it('mengisi placeholder dengan data anggota', function () {
     expect($subject->interpolate('{nama} · {peran} · {gudep} – {sekolah}, {alamat} · {kwartir} · {npsn} · {penanggung_jawab} · {nomor_seri}'))
         ->toBe("{$member->name} · Peserta · Regu Putra · Gudep 07.041 – SMPN 3 Sleman, Jl. Magelang KM 5, Sleman · Jl. Magelang KM 5, Sleman · 20404123 · Drs. Sumarno, M.Pd. · LT2-2026-ID-0001")
         ->and($subject->qrContent)->toBe(route('verify.show', 'LT2-2026-ID-0001'));
+});
+
+it('mengisi peran singkat untuk pita sebagai di sertifikat', function () {
+    $gudep = Gudep::factory()->complete()->create();
+    $pembina = Member::factory()->for($gudep)->pembina()->create();
+
+    expect(RenderSubject::fromMember($gudep->peserta()->first(), 'S-1')->interpolate('{sebagai}'))->toBe('Peserta')
+        ->and(RenderSubject::fromMember($pembina, 'S-2')->interpolate('{sebagai}'))->toBe('Pembina Pendamping')
+        ->and(RenderSubject::sample()->interpolate('{sebagai}'))->toBe('Peserta');
+});
+
+it('merender sertifikat dengan font Raleway', function () {
+    $template = Template::query()->where('type', TemplateType::Certificate)->sole();
+
+    $html = app(TemplateRenderer::class)->html($template, [RenderSubject::sample()]);
+
+    expect($html)->toContain('Raleway_500Medium.ttf')
+        ->and($html)->toContain('Aisyah Putri Ramadhani')
+        ->and($html)->toContain('>Peserta<');
 });
 
 it('membuat QR sebagai gambar PNG', function () {
@@ -66,4 +87,20 @@ it('memperkecil font nama yang terlalu panjang agar muat satu baris', function (
     expect(TextFit::size('Lantar Mansur', $field))->toBe(9.9)
         ->and(TextFit::size('Michelle Agnes Mayasari S.Kom', $field))->toBeLessThan(9.9)->toBeGreaterThanOrEqual(5.94)
         ->and(TextFit::size("Baris satu\nBaris dua", $field))->toBe(9.9);
+});
+
+it('memperkecil teks panjang di pita sertifikat sampai 40% ukuran asli', function () {
+    $field = DefaultTemplates::text('Sebagai', '{sebagai}', x: 107.5, y: 110, w: 83, h: 21.5, font: 'raleway', weight: 500, size: 38);
+
+    expect(TextFit::size('Peserta', $field))->toBe(38.0)
+        ->and(TextFit::size('Pembina Pendamping', $field))->toBeLessThan(38.0)->toBeGreaterThan(15.2)
+        ->and(TextFit::size(str_repeat('Sangat Panjang ', 10), $field))->toBe(15.2);
+});
+
+it('menggeser teks yang diperkecil agar tetap di tengah barisnya', function () {
+    $field = DefaultTemplates::text('Sebagai', '{sebagai}', x: 107.5, y: 110, w: 83, h: 21.5, font: 'raleway', weight: 500, size: 38);
+
+    expect(TextFit::offset('Peserta', $field))->toBe(0.0)
+        ->and(TextFit::offset('Pembina Pendamping', $field))->toBeGreaterThan(0.0)
+        ->and(TextFit::offset('Pembina Pendamping', [...$field, 'bg' => '#DDB77B']))->toBe(0.0);
 });

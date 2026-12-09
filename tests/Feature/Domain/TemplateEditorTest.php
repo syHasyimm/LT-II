@@ -95,7 +95,7 @@ it('membuat, menduplikat, mengaktifkan, dan menghapus template', function () {
 
     $this->actingAs($this->admin)->post(route('admin.templates.activate', $new));
     expect($new->refresh()->is_active)->toBeTrue()
-        ->and(Template::query()->where('name', 'Sertifikat 2026')->value('is_active'))->toBeTrue();
+        ->and(Template::query()->where('name', 'Sertifikat Kwarran Kepenuhan 2026')->value('is_active'))->toBeTrue();
 
     $source = Template::query()->where('name', 'ID Card Peserta 2026')->sole();
     $this->actingAs($this->admin)->post(route('admin.templates.duplicate', $source));

@@ -22,6 +22,49 @@ it('memasang template bawaan ID Card peserta, pembina, dan sertifikat', function
     Storage::disk('local')->assertExists($idCard->background_path);
 });
 
+it('sertifikat bawaan hanya mengisi nama dan peran di atas latar piagam', function () {
+    Storage::fake('local');
+
+    DefaultTemplates::install();
+
+    $certificate = Template::query()->where('type', TemplateType::Certificate)->sole();
+
+    expect($certificate->name)->toBe('Sertifikat Kwarran Kepenuhan 2026')
+        ->and($certificate->width_mm)->toBe(297.0)
+        ->and($certificate->height_mm)->toBe(210.0)
+        ->and(array_column($certificate->fields, 'content'))->toBe(['{nama}', '{sebagai}'])
+        ->and(array_unique(array_column($certificate->fields, 'kind')))->toBe(['text']);
+    expect(Storage::disk('local')->get($certificate->background_path))
+        ->toBe(file_get_contents(resource_path('templates/sertifikat.png')));
+});
+
+it('mengganti template sertifikat lama dan membiarkan ID Card', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('templates/lama.png', 'png lama');
+    $idCard = Template::factory()->create(['type' => TemplateType::IdCard, 'background_path' => 'templates/kartu.png']);
+    $old = Template::factory()->create(['type' => TemplateType::Certificate, 'applies_to' => TemplateTarget::All, 'background_path' => 'templates/lama.png']);
+    $oldPembina = Template::factory()->create(['type' => TemplateType::Certificate, 'applies_to' => TemplateTarget::Pembina]);
+
+    expect(DefaultTemplates::replaceCertificates())->toBe(2);
+
+    expect(Template::query()->whereKey([$old->id, $oldPembina->id])->exists())->toBeFalse()
+        ->and($idCard->refresh()->background_path)->toBe('templates/kartu.png');
+    Storage::disk('local')->assertMissing('templates/lama.png');
+
+    $new = Template::query()->where('type', TemplateType::Certificate)->sole();
+    expect($new->name)->toBe('Sertifikat Kwarran Kepenuhan 2026')
+        ->and($new->is_active)->toBeTrue()
+        ->and(Template::activeFor(TemplateType::Certificate, MemberRole::Peserta)->id)->toBe($new->id)
+        ->and(Template::activeFor(TemplateType::Certificate, MemberRole::Pembina)->id)->toBe($new->id);
+});
+
+it('tidak memasang sertifikat bila belum ada template sertifikat', function () {
+    Storage::fake('local');
+
+    expect(DefaultTemplates::replaceCertificates())->toBe(0)
+        ->and(Template::query()->count())->toBe(0);
+});
+
 it('mendahulukan template dengan sasaran spesifik daripada sasaran semua', function () {
     Template::factory()->create(['applies_to' => TemplateTarget::All, 'name' => 'Umum']);
     Template::factory()->create(['applies_to' => TemplateTarget::Peserta, 'name' => 'Khusus peserta']);
