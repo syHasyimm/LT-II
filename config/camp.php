@@ -66,7 +66,7 @@ return [
     'event_year' => 2026,
     'serial_prefix' => 'LT2',
     'timezone' => 'Asia/Jakarta',
-    'id_card_mm' => ['width' => 55, 'height' => 85],
+    'id_card_mm' => ['width' => 80, 'height' => 124],
     'certificate_mm' => ['width' => 297, 'height' => 210],
 
     /*

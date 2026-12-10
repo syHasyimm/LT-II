@@ -64,6 +64,57 @@ class DefaultTemplates
         return $old->count();
     }
 
+    /**
+     * Ubah ukuran semua template ID Card ke ukuran di config('camp.id_card_mm').
+     * Posisi dan ukuran field diskalakan sebanding (termasuk hasil editan admin),
+     * ukuran font dan radius memakai skala terkecil agar tetap muat, dan QR
+     * tetap persegi. Template yang sudah berukuran benar dilewati.
+     *
+     * @return int jumlah template yang diubah
+     */
+    public static function resizeIdCards(): int
+    {
+        $card = config('camp.id_card_mm');
+        $width = (float) $card['width'];
+        $height = (float) $card['height'];
+        $changed = 0;
+
+        foreach (Template::query()->where('type', TemplateType::IdCard)->get() as $template) {
+            if (abs($template->width_mm - $width) < 0.01 && abs($template->height_mm - $height) < 0.01) {
+                continue;
+            }
+
+            $sx = $width / $template->width_mm;
+            $sy = $height / $template->height_mm;
+            $s = min($sx, $sy);
+
+            $fields = array_map(function (array $field) use ($sx, $sy, $s) {
+                $field['x'] = round($field['x'] * $sx, 2);
+                $field['y'] = round($field['y'] * $sy, 2);
+
+                if (($field['kind'] ?? null) === 'qr') {
+                    $field['w'] = $field['h'] = round($field['w'] * $s, 2);
+                } else {
+                    $field['w'] = round($field['w'] * $sx, 2);
+                    $field['h'] = round($field['h'] * $sy, 2);
+                }
+
+                foreach (['size', 'radius'] as $key) {
+                    if (isset($field[$key]) && is_numeric($field[$key])) {
+                        $field[$key] = round($field[$key] * $s, 2);
+                    }
+                }
+
+                return $field;
+            }, $template->fields);
+
+            $template->forceFill(['width_mm' => $width, 'height_mm' => $height, 'fields' => $fields])->save();
+            $changed++;
+        }
+
+        return $changed;
+    }
+
     /** @param  array<string, mixed>  $definition */
     private static function create(array $definition): Template
     {
@@ -117,13 +168,13 @@ class DefaultTemplates
     private static function idCardFields(string $roleBg, string $roleColor): array
     {
         return [
-            self::photo('Foto', x: 16.5, y: 15.33, w: 22, h: 27.33, radius: 2.33, border: '#C9A24A'),
-            self::text('Nama', '{nama}', x: 2.67, y: 45.67, w: 49.67, h: 4.67, font: 'display', weight: 700, size: 9.9),
-            self::text('Peran', '{peran}', x: 14.83, y: 52, w: 25.33, h: 4.33, size: 4.7, weight: 700, color: $roleColor, uppercase: true, letterSpacing: 0.12, bg: $roleBg, radius: 2.17),
-            self::text('Nama gudep', '{gudep}', x: 2.67, y: 58.67, w: 49.67, h: 3, size: 6.6, weight: 700),
-            self::text('Asal sekolah', '{sekolah} · {alamat}', x: 2.67, y: 62, w: 49.67, h: 2.4, size: 5.2, color: '#7A6A65'),
-            self::text('Nomor seri', '{nomor_seri}', x: 3.67, y: 76.33, w: 30, h: 3.17, font: 'mono', weight: 700, size: 7.6, color: '#E8CF8A', align: 'left', letterSpacing: 0.04),
-            self::qr('QR verifikasi', x: 41.67, y: 72, size: 10.67),
+            self::photo('Foto', x: 24, y: 22.36, w: 32, h: 39.87, radius: 3.39, border: '#C9A24A'),
+            self::text('Nama', '{nama}', x: 3.88, y: 66.62, w: 72.25, h: 6.81, font: 'display', weight: 700, size: 14.4),
+            self::text('Peran', '{peran}', x: 21.57, y: 75.86, w: 36.84, h: 6.32, size: 6.8, weight: 700, color: $roleColor, uppercase: true, letterSpacing: 0.12, bg: $roleBg, radius: 3.16),
+            self::text('Nama gudep', '{gudep}', x: 3.88, y: 85.59, w: 72.25, h: 4.38, size: 9.6, weight: 700),
+            self::text('Asal sekolah', '{sekolah} · {alamat}', x: 3.88, y: 90.45, w: 72.25, h: 3.5, size: 7.6, color: '#7A6A65'),
+            self::text('Nomor seri', '{nomor_seri}', x: 5.34, y: 111.35, w: 43.64, h: 4.62, font: 'mono', weight: 700, size: 11.1, color: '#E8CF8A', align: 'left', letterSpacing: 0.04),
+            self::qr('QR verifikasi', x: 60.61, y: 105.04, size: 15.52),
         ];
     }
 

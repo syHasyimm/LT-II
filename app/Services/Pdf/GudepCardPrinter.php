@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * PDF cetak ID Card atau Sertifikat satu gudep (FR-GEN-04, FR-GEN-06):
- * satu kartu per halaman atau lembar A4 3 × 3. Memakai nomor seri yang sudah
+ * satu kartu per halaman atau lembar A4 berisi beberapa kartu. Memakai nomor seri yang sudah
  * diberikan dan template aktif saat ini. Dipakai admin dan unduhan ID Card
  * pembina.
  */

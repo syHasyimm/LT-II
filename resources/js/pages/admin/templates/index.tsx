@@ -36,7 +36,7 @@ export default function TemplateIndex({ templates, targets }: Props) {
         title: string;
         icon: typeof IdCard;
     }[] = [
-        { type: 'id_card', title: 'ID Card · 55 × 85 mm', icon: IdCard },
+        { type: 'id_card', title: 'ID Card · 80 × 124 mm', icon: IdCard },
         {
             type: 'certificate',
             title: 'Sertifikat · A4 lanskap',

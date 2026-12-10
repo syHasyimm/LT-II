@@ -18,7 +18,7 @@ it('memasang template bawaan ID Card peserta, pembina, dan sertifikat', function
         ->and(Template::activeFor(TemplateType::Certificate, MemberRole::Pembina)->applies_to)->toBe(TemplateTarget::All);
 
     $idCard = Template::query()->where('type', TemplateType::IdCard)->first();
-    expect($idCard->width_mm)->toBe(55.0)->and($idCard->height_mm)->toBe(85.0);
+    expect($idCard->width_mm)->toBe(80.0)->and($idCard->height_mm)->toBe(124.0);
     Storage::disk('local')->assertExists($idCard->background_path);
 });
 
@@ -83,4 +83,28 @@ it('hanya mengizinkan satu template aktif per jenis dan sasaran', function () {
     expect($new->refresh()->is_active)->toBeTrue()
         ->and($old->refresh()->is_active)->toBeFalse()
         ->and($other->refresh()->is_active)->toBeTrue();
+});
+
+it('menskalakan template ID Card lama 55 × 85 mm ke ukuran baru', function () {
+    $template = Template::factory()->create([
+        'type' => TemplateType::IdCard,
+        'width_mm' => 55,
+        'height_mm' => 85,
+        'fields' => [
+            DefaultTemplates::text('Nama', '{nama}', x: 11, y: 17, w: 22, h: 8.5, size: 10, radius: 2),
+            DefaultTemplates::qr('QR', x: 44, y: 68, size: 11),
+        ],
+    ]);
+
+    expect(DefaultTemplates::resizeIdCards())->toBe(1)
+        ->and(DefaultTemplates::resizeIdCards())->toBe(0);
+
+    $template->refresh();
+    [$text, $qr] = $template->fields;
+
+    expect($template->width_mm)->toBe(80.0)->and($template->height_mm)->toBe(124.0)
+        ->and([$text['x'], $text['y'], $text['w'], $text['h']])->toEqual([16, 24.8, 32, 12.4])
+        ->and($text['size'])->toBe(14.55)
+        ->and($qr['w'])->toEqual(16)->and($qr['h'])->toEqual(16)
+        ->and([$qr['x'], $qr['y']])->toEqual([64, 99.2]);
 });

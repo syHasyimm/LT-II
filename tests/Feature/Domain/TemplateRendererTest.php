@@ -66,18 +66,18 @@ it('merender ID Card ke PDF seukuran template', function () {
     $output = app(TemplateRenderer::class)->pdf($template, [RenderSubject::sample()])->output();
 
     expect($output)->toStartWith('%PDF')
-        // 55 × 85 mm = 155,9 × 240,9 pt
-        ->and($output)->toMatch('/MediaBox \[0(\.0+)? 0(\.0+)? 155\.9\d* 240\.9\d*\]/');
+        // 80 × 124 mm = 226,8 × 351,5 pt
+        ->and($output)->toMatch('/MediaBox \[0(\.0+)? 0(\.0+)? 226\.7\d* 351\.4\d*\]/');
 });
 
-it('menyusun 9 kartu per lembar A4 dengan tanda potong', function () {
+it('menyusun 4 kartu (2 × 2) per lembar A4 dengan tanda potong', function () {
     $template = Template::query()->where('name', 'ID Card Peserta 2026')->sole();
     $subjects = array_fill(0, 10, RenderSubject::sample());
 
     $html = app(TemplateRenderer::class)->html($template, $subjects, 'sheet');
 
     expect(substr_count($html, 'class="card"'))->toBe(10)
-        ->and(substr_count($html, 'class="page'))->toBe(2)
+        ->and(substr_count($html, 'class="page'))->toBe(3)
         ->and($html)->toContain('class="cut"');
 });
 

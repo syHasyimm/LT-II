@@ -87,7 +87,7 @@ export default function Generate({
             <Head title={label} />
             <AdminPageHeader
                 title={label}
-                description={`Dibuat untuk semua anggota gudep terverifikasi. ${isIdCard ? 'Ukuran 55 × 85 mm, cetak satuan atau lembar A4 berisi 9 kartu.' : 'Ukuran A4 lanskap dengan QR verifikasi.'}`}
+                description={`Dibuat untuk semua anggota gudep terverifikasi. ${isIdCard ? 'Ukuran 80 × 124 mm, cetak satuan atau lembar A4 berisi 4 kartu.' : 'Ukuran A4 lanskap dengan QR verifikasi.'}`}
                 actions={
                     stats.generated > 0 && (
                         <Button asChild variant="outline-maroon" size="xl">

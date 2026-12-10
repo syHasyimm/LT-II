@@ -20,8 +20,8 @@ class TemplateFactory extends Factory
             'applies_to' => TemplateTarget::All,
             'name' => 'Template '.fake()->word(),
             'background_path' => null,
-            'width_mm' => 55,
-            'height_mm' => 85,
+            'width_mm' => 80,
+            'height_mm' => 124,
             'fields' => [
                 DefaultTemplates::text('Nama', '{nama}', x: 2, y: 40, w: 51, h: 5, size: 10),
                 DefaultTemplates::qr('QR', x: 40, y: 70, size: 10),

@@ -10,7 +10,7 @@ use Barryvdh\DomPDF\PDF as DomPdf;
 /**
  * Render template ke PDF dengan ukuran persis seperti di editor (FR-TPL-02).
  * Mode `single`: satu kartu/sertifikat per halaman seukuran template.
- * Mode `sheet`: lembar A4 berisi kartu 3 × 3 dengan tanda potong (FR-GEN-06).
+ * Mode `sheet`: lembar A4 berisi kartu sebanyak yang muat (maks. 3 × 3) dengan tanda potong (FR-GEN-06).
  */
 class TemplateRenderer
 {
