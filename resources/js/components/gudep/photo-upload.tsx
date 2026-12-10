@@ -1,6 +1,7 @@
 import { Camera, RefreshCw } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import InputError from '@/components/input-error';
+import { compressPhoto, replaceInputFile } from '@/lib/compress-photo';
 import { cn } from '@/lib/utils';
 
 type PhotoUploadProps = {
@@ -15,6 +16,11 @@ type PhotoUploadProps = {
 /**
  * Unggah pas foto dari kamera atau galeri dengan pratinjau. Input bernama
  * `photo`, sehingga <Form> Inertia otomatis mengirim multipart.
+ *
+ * Tanpa atribut `capture`: atribut itu memaksa HP langsung membuka kamera
+ * sehingga galeri tidak bisa dipilih. `accept="image/*"` membuka pemilih foto
+ * bawaan HP (galeri + kamera). Foto diperkecil dan diubah ke JPEG di browser
+ * agar foto galeri yang besar atau berformat HEIC/WebP tetap lolos validasi.
  */
 export function PhotoUpload({
     currentUrl,
@@ -40,13 +46,26 @@ export function PhotoUpload({
             id={id}
             type="file"
             name="photo"
-            accept="image/jpeg,image/png"
-            capture="user"
+            accept="image/*"
             disabled={disabled}
             className="sr-only"
-            onChange={(event) => {
-                const file = event.target.files?.[0];
-                setPreview(file ? URL.createObjectURL(file) : null);
+            onChange={async (event) => {
+                const target = event.currentTarget;
+                const file = target.files?.[0];
+
+                if (!file) {
+                    setPreview(null);
+
+                    return;
+                }
+
+                const compressed = await compressPhoto(file);
+                const shownFile =
+                    compressed !== file && replaceInputFile(target, compressed)
+                        ? compressed
+                        : file;
+
+                setPreview(URL.createObjectURL(shownFile));
             }}
         />
     );

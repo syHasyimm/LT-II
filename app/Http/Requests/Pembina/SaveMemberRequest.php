@@ -92,12 +92,16 @@ class SaveMemberRequest extends FormRequest
         ];
     }
 
+    private const PHOTO_FORMAT_MESSAGE = 'Pas foto harus berformat JPG atau PNG. Bila foto dari galeri tidak bisa dipakai, ambil ulang dengan kamera atau ubah dulu ke JPG.';
+
     /** @return array<string, string> */
     public function messages(): array
     {
         return [
             'phone.regex' => 'Nomor HP harus nomor ponsel Indonesia, misalnya 0812-3456-7890.',
             'photo.max' => 'Ukuran pas foto maksimal '.round(config('camp.max_photo_kb') / 1024).' MB.',
+            'photo.image' => self::PHOTO_FORMAT_MESSAGE,
+            'photo.mimes' => self::PHOTO_FORMAT_MESSAGE,
         ];
     }
 

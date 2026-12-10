@@ -119,6 +119,14 @@ it('menolak pas foto yang bukan gambar atau melebihi 2 MB', function (UploadedFi
     'terlalu besar' => fn () => UploadedFile::fake()->image('foto.jpg')->size(2049),
 ]);
 
+it('memberi pesan jelas bila format foto galeri tidak didukung', function () {
+    $gudep = Gudep::factory()->withOwner()->create();
+
+    $this->actingAs($gudep->user)
+        ->post(route('pembina.members.store'), pesertaPayload('pa', ['photo' => UploadedFile::fake()->create('IMG_0001.heic', 500, 'image/heic')]))
+        ->assertSessionHasErrors(['photo' => 'Pas foto harus berformat JPG atau PNG. Bila foto dari galeri tidak bisa dipakai, ambil ulang dengan kamera atau ubah dulu ke JPG.']);
+});
+
 it('menambah pembina pendamping tanpa batas jumlah', function () {
     $gudep = Gudep::factory()->withOwner()->create();
 
