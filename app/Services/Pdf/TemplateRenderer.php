@@ -10,11 +10,18 @@ use Barryvdh\DomPDF\PDF as DomPdf;
 /**
  * Render template ke PDF dengan ukuran persis seperti di editor (FR-TPL-02).
  * Mode `single`: satu kartu/sertifikat per halaman seukuran template.
- * Mode `sheet`: lembar A4 berisi kartu sebanyak yang muat (maks. 3 × 3) dengan tanda potong (FR-GEN-06).
+ * Mode `sheet`: lembar A4 berisi kartu sebanyak yang muat (maks. 3 × 3), berjarak
+ * antar kartu dan dengan tanda potong (FR-GEN-06).
  */
 class TemplateRenderer
 {
     private const MM_TO_PT = 72 / 25.4;
+
+    /** Jarak antar kartu di lembar A4 (mm), supaya mudah digunting. */
+    public const SHEET_GAP_MM = 6;
+
+    /** Tepi minimum lembar A4 (mm), tempat tanda potong. */
+    private const SHEET_MARGIN_MM = 6;
 
     public function __construct(
         private readonly QrCodeService $qr,
@@ -71,20 +78,24 @@ class TemplateRenderer
     }
 
     /**
-     * Susunan kartu di A4 (210 × 297 mm), dirapatkan dan ditengahkan.
+     * Susunan kartu di A4 (210 × 297 mm) dengan jarak antar kartu, ditengahkan.
      *
-     * @return array{cols: int, rows: int, left: float, top: float}
+     * @return array{cols: int, rows: int, left: float, top: float, gap: float}
      */
     private function grid(Template $template): array
     {
-        $cols = max(1, min(3, (int) floor(210 / $template->width_mm)));
-        $rows = max(1, min(3, (int) floor(297 / $template->height_mm)));
+        $gap = self::SHEET_GAP_MM;
+        $usableW = 210 - 2 * self::SHEET_MARGIN_MM + $gap;
+        $usableH = 297 - 2 * self::SHEET_MARGIN_MM + $gap;
+        $cols = max(1, min(3, (int) floor($usableW / ($template->width_mm + $gap))));
+        $rows = max(1, min(3, (int) floor($usableH / ($template->height_mm + $gap))));
 
         return [
             'cols' => $cols,
             'rows' => $rows,
-            'left' => (210 - $cols * $template->width_mm) / 2,
-            'top' => (297 - $rows * $template->height_mm) / 2,
+            'left' => (210 - $cols * $template->width_mm - ($cols - 1) * $gap) / 2,
+            'top' => (297 - $rows * $template->height_mm - ($rows - 1) * $gap) / 2,
+            'gap' => $gap,
         ];
     }
 

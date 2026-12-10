@@ -51,23 +51,32 @@
     @php $lastPage = $loop->last; @endphp
     @if ($mode === 'sheet')
         <div class="page {{ $lastPage ? 'last' : '' }}" style="width: 210mm; height: 297mm;">
-            {{-- Tanda potong di tepi setiap kolom dan baris kartu (FR-GEN-06). --}}
-            @for ($c = 0; $c <= $grid['cols']; $c++)
-                @php $x = $grid['left'] + $c * $w; @endphp
+            {{-- Tanda potong di setiap tepi kartu, di luar area kartu (FR-GEN-06).
+                 Kartu berjarak $grid['gap'] mm agar mudah digunting. --}}
+            @php
+                $pitchX = $w + $grid['gap'];
+                $pitchY = $h + $grid['gap'];
+                $gridRight = $grid['left'] + $grid['cols'] * $w + ($grid['cols'] - 1) * $grid['gap'];
+                $gridBottom = $grid['top'] + $grid['rows'] * $h + ($grid['rows'] - 1) * $grid['gap'];
+                $edgesX = [];
+                $edgesY = [];
+                for ($c = 0; $c < $grid['cols']; $c++) { $edgesX[] = $grid['left'] + $c * $pitchX; $edgesX[] = $grid['left'] + $c * $pitchX + $w; }
+                for ($r = 0; $r < $grid['rows']; $r++) { $edgesY[] = $grid['top'] + $r * $pitchY; $edgesY[] = $grid['top'] + $r * $pitchY + $h; }
+            @endphp
+            @foreach ($edgesX as $x)
                 <div class="cut" style="left: {{ $mm($x - 0.1) }}; top: {{ $mm($grid['top'] - 5) }}; width: 0.2mm; height: 4mm;"></div>
-                <div class="cut" style="left: {{ $mm($x - 0.1) }}; top: {{ $mm($grid['top'] + $grid['rows'] * $h + 1) }}; width: 0.2mm; height: 4mm;"></div>
-            @endfor
-            @for ($r = 0; $r <= $grid['rows']; $r++)
-                @php $y = $grid['top'] + $r * $h; @endphp
+                <div class="cut" style="left: {{ $mm($x - 0.1) }}; top: {{ $mm($gridBottom + 1) }}; width: 0.2mm; height: 4mm;"></div>
+            @endforeach
+            @foreach ($edgesY as $y)
                 <div class="cut" style="left: {{ $mm($grid['left'] - 5) }}; top: {{ $mm($y - 0.1) }}; width: 4mm; height: 0.2mm;"></div>
-                <div class="cut" style="left: {{ $mm($grid['left'] + $grid['cols'] * $w + 1) }}; top: {{ $mm($y - 0.1) }}; width: 4mm; height: 0.2mm;"></div>
-            @endfor
+                <div class="cut" style="left: {{ $mm($gridRight + 1) }}; top: {{ $mm($y - 0.1) }}; width: 4mm; height: 0.2mm;"></div>
+            @endforeach
     @endif
 
     @foreach ($cards as $cardIndex => $card)
         @php
-            $left = $mode === 'sheet' ? $grid['left'] + ($cardIndex % $grid['cols']) * $w : 0;
-            $top = $mode === 'sheet' ? $grid['top'] + intdiv($cardIndex, $grid['cols']) * $h : 0;
+            $left = $mode === 'sheet' ? $grid['left'] + ($cardIndex % $grid['cols']) * ($w + $grid['gap']) : 0;
+            $top = $mode === 'sheet' ? $grid['top'] + intdiv($cardIndex, $grid['cols']) * ($h + $grid['gap']) : 0;
             $subject = $card['subject'];
         @endphp
         @if ($mode !== 'sheet')

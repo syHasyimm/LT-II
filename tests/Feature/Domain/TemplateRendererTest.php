@@ -70,7 +70,7 @@ it('merender ID Card ke PDF seukuran template', function () {
         ->and($output)->toMatch('/MediaBox \[0(\.0+)? 0(\.0+)? 226\.7\d* 351\.4\d*\]/');
 });
 
-it('menyusun 4 kartu (2 × 2) per lembar A4 dengan tanda potong', function () {
+it('menyusun 4 kartu (2 × 2) berjarak per lembar A4 dengan tanda potong', function () {
     $template = Template::query()->where('name', 'ID Card Peserta 2026')->sole();
     $subjects = array_fill(0, 10, RenderSubject::sample());
 
@@ -78,7 +78,11 @@ it('menyusun 4 kartu (2 × 2) per lembar A4 dengan tanda potong', function () {
 
     expect(substr_count($html, 'class="card"'))->toBe(10)
         ->and(substr_count($html, 'class="page'))->toBe(3)
-        ->and($html)->toContain('class="cut"');
+        ->and($html)->toContain('class="cut"')
+        // Kartu berjarak 6 mm: 22 + 80 + 6 = 108 mm, 21,5 + 124 + 6 = 151,5 mm.
+        ->and($html)->toContain('class="card" style="left: 22mm; top: 21.5mm;"')
+        ->and($html)->toContain('class="card" style="left: 108mm; top: 21.5mm;"')
+        ->and($html)->toContain('class="card" style="left: 22mm; top: 151.5mm;"');
 });
 
 it('memperkecil font nama yang terlalu panjang agar muat satu baris', function () {
