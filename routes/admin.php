@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CommitteeController;
+use App\Http\Controllers\Admin\CommitteeImportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\GenerateController;
@@ -57,6 +58,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::get('panitia', [CommitteeController::class, 'index'])->name('committee.index');
         Route::post('panitia', [CommitteeController::class, 'store'])->name('committee.store');
         Route::get('panitia/kartu', [CommitteeController::class, 'print'])->name('committee.print');
+        Route::get('panitia/impor/template', [CommitteeImportController::class, 'template'])->name('committee.import.template');
+        Route::post('panitia/impor', [CommitteeImportController::class, 'store'])->name('committee.import.store');
         Route::post('panitia/{committeeMember}', [CommitteeController::class, 'update'])->whereNumber('committeeMember')->name('committee.update');
         Route::delete('panitia/{committeeMember}', [CommitteeController::class, 'destroy'])->whereNumber('committeeMember')->name('committee.destroy');
         Route::get('panitia/{committeeMember}/foto', [CommitteeController::class, 'photo'])->whereNumber('committeeMember')->name('committee.photo');
