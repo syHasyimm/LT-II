@@ -115,6 +115,37 @@ class DefaultTemplates
         return $changed;
     }
 
+    /**
+     * Pasang template ID Card panitia (latar merah) pada instalasi yang sudah
+     * punya template tetapi belum punya template panitia. Instalasi kosong
+     * memakai install().
+     *
+     * @return bool true bila template panitia dibuat
+     */
+    public static function installCommitteeTemplate(): bool
+    {
+        if (! Template::query()->exists()) {
+            return false;
+        }
+
+        $exists = Template::query()
+            ->where('type', TemplateType::IdCard)
+            ->where('applies_to', TemplateTarget::Panitia)
+            ->exists();
+
+        if ($exists) {
+            return false;
+        }
+
+        foreach (self::definitions() as $definition) {
+            if ($definition['applies_to'] === TemplateTarget::Panitia) {
+                self::create($definition);
+            }
+        }
+
+        return true;
+    }
+
     /** @param  array<string, mixed>  $definition */
     private static function create(array $definition): Template
     {
@@ -153,6 +184,15 @@ class DefaultTemplates
                 'fields' => self::idCardFields(roleBg: '#C9A24A', roleColor: '#3E070B'),
             ],
             [
+                'type' => TemplateType::IdCard,
+                'applies_to' => TemplateTarget::Panitia,
+                'name' => 'ID Card Panitia 2026',
+                'background' => 'idcard-panitia.png',
+                'width_mm' => $card['width'],
+                'height_mm' => $card['height'],
+                'fields' => self::committeeFields(),
+            ],
+            [
                 'type' => TemplateType::Certificate,
                 'applies_to' => TemplateTarget::All,
                 'name' => 'Sertifikat Kwarran Kepenuhan 2026',
@@ -176,6 +216,26 @@ class DefaultTemplates
             self::text('Nomor seri', '{nomor_seri}', x: 5.34, y: 111.35, w: 43.64, h: 4.62, font: 'mono', weight: 700, size: 11.1, color: '#E8CF8A', align: 'left', letterSpacing: 0.04),
             self::qr('QR verifikasi', x: 60.61, y: 105.04, size: 15.52),
         ];
+    }
+
+    /**
+     * Kartu panitia: tata letak sama dengan ID Card peserta, pita peran
+     * berisi jabatan, dan baris gudep/sekolah diganti keterangan panitia.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function committeeFields(): array
+    {
+        return array_map(function (array $field) {
+            $content = match ($field['label']) {
+                'Peran' => '{jabatan}',
+                'Nama gudep' => 'Panitia Perkemahan',
+                'Asal sekolah' => 'Kwarran Kepenuhan',
+                default => null,
+            };
+
+            return $content === null ? $field : [...$field, 'content' => $content];
+        }, self::idCardFields(roleBg: '#FFFFFF', roleColor: '#A51C24'));
     }
 
     /**

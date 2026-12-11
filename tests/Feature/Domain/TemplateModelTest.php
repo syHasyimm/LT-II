@@ -7,17 +7,17 @@ use App\Models\Template;
 use App\Services\Templates\DefaultTemplates;
 use Illuminate\Support\Facades\Storage;
 
-it('memasang template bawaan ID Card peserta, pembina, dan sertifikat', function () {
+it('memasang template bawaan ID Card peserta, pembina, panitia, dan sertifikat', function () {
     Storage::fake('local');
 
     DefaultTemplates::install();
 
-    expect(Template::query()->count())->toBe(3)
+    expect(Template::query()->count())->toBe(4)
         ->and(Template::activeFor(TemplateType::IdCard, MemberRole::Peserta)->name)->toBe('ID Card Peserta 2026')
         ->and(Template::activeFor(TemplateType::IdCard, MemberRole::Pembina)->name)->toBe('ID Card Pembina 2026')
         ->and(Template::activeFor(TemplateType::Certificate, MemberRole::Pembina)->applies_to)->toBe(TemplateTarget::All);
 
-    $idCard = Template::query()->where('type', TemplateType::IdCard)->first();
+    $idCard = Template::query()->where('type', TemplateType::IdCard)->orderBy('id')->first();
     expect($idCard->width_mm)->toBe(80.0)->and($idCard->height_mm)->toBe(124.0);
     Storage::disk('local')->assertExists($idCard->background_path);
 });
@@ -107,4 +107,50 @@ it('menskalakan template ID Card lama 55 × 85 mm ke ukuran baru', function () {
         ->and($text['size'])->toBe(14.55)
         ->and($qr['w'])->toEqual(16)->and($qr['h'])->toEqual(16)
         ->and([$qr['x'], $qr['y']])->toEqual([64, 99.2]);
+});
+
+it('memasang template ID Card panitia berlatar merah', function () {
+    Storage::fake('local');
+
+    DefaultTemplates::install();
+
+    $template = Template::activeForTarget(TemplateType::IdCard, TemplateTarget::Panitia);
+
+    expect($template->name)->toBe('ID Card Panitia 2026')
+        ->and($template->width_mm)->toBe(80.0)
+        ->and($template->height_mm)->toBe(124.0)
+        ->and(array_column($template->fields, 'content'))->toContain('{jabatan}', 'Panitia Perkemahan', 'Kwarran Kepenuhan');
+    expect(Storage::disk('local')->get($template->background_path))
+        ->toBe(file_get_contents(resource_path('templates/idcard-panitia.png')));
+});
+
+it('template panitia tidak mengubah pilihan template peserta dan pembina', function () {
+    Storage::fake('local');
+
+    DefaultTemplates::install();
+
+    expect(Template::activeFor(TemplateType::IdCard, MemberRole::Peserta)->name)->toBe('ID Card Peserta 2026')
+        ->and(Template::activeFor(TemplateType::IdCard, MemberRole::Pembina)->name)->toBe('ID Card Pembina 2026')
+        ->and(Template::activeRoles(TemplateType::IdCard))->toBe([MemberRole::Peserta, MemberRole::Pembina]);
+});
+
+it('template Peserta & pembina tidak dipakai untuk panitia', function () {
+    Template::factory()->create(['type' => TemplateType::IdCard, 'applies_to' => TemplateTarget::All, 'is_active' => true]);
+
+    expect(Template::activeForTarget(TemplateType::IdCard, TemplateTarget::Panitia))->toBeNull();
+});
+
+it('installCommitteeTemplate hanya memasang template panitia sekali', function () {
+    Storage::fake('local');
+    Template::factory()->create(['type' => TemplateType::IdCard, 'applies_to' => TemplateTarget::Peserta, 'is_active' => true]);
+
+    expect(DefaultTemplates::installCommitteeTemplate())->toBeTrue()
+        ->and(DefaultTemplates::installCommitteeTemplate())->toBeFalse()
+        ->and(Template::query()->where('applies_to', TemplateTarget::Panitia)->count())->toBe(1)
+        ->and(Template::activeForTarget(TemplateType::IdCard, TemplateTarget::Panitia)->is_active)->toBeTrue();
+});
+
+it('installCommitteeTemplate tidak melakukan apa-apa pada instalasi kosong', function () {
+    expect(DefaultTemplates::installCommitteeTemplate())->toBeFalse()
+        ->and(Template::query()->count())->toBe(0);
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\TemplateTarget;
+use App\Enums\TemplateType;
 use App\Models\Template;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,7 +28,15 @@ class UpdateTemplateRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:120'],
-            'applies_to' => ['required', Rule::enum(TemplateTarget::class)],
+            'applies_to' => [
+                'required',
+                Rule::enum(TemplateTarget::class),
+                function (string $attribute, mixed $value, \Closure $fail) use ($template) {
+                    if ($value === TemplateTarget::Panitia->value && $template->type !== TemplateType::IdCard) {
+                        $fail(TemplateTarget::PANITIA_ID_CARD_ONLY);
+                    }
+                },
+            ],
             'fields' => ['present', 'array', 'max:40'],
             'fields.*.id' => ['required', 'string', 'max:64'],
             'fields.*.kind' => ['required', Rule::in(['text', 'photo', 'qr'])],

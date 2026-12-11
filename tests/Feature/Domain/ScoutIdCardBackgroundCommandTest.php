@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\TemplateTarget;
 use App\Enums\TemplateType;
 use App\Models\Template;
+use App\Services\Templates\DefaultTemplates;
 use Illuminate\Support\Facades\Storage;
 
 it('mengganti latar semua template ID Card dan membiarkan sertifikat', function () {
@@ -28,5 +30,17 @@ it('memasang template bawaan bila tabel template kosong', function () {
         ->expectsOutputToContain('template bawaan dipasang')
         ->assertSuccessful();
 
-    expect(Template::query()->where('type', TemplateType::IdCard)->count())->toBe(2);
+    expect(Template::query()->where('type', TemplateType::IdCard)->count())->toBe(3);
+});
+
+it('tidak mengganti latar merah template panitia', function () {
+    Storage::fake('local');
+    DefaultTemplates::install();
+    $committee = Template::activeForTarget(TemplateType::IdCard, TemplateTarget::Panitia);
+    $redPath = $committee->background_path;
+
+    $this->artisan('app:latar-idcard-pramuka')->assertSuccessful();
+
+    expect($committee->fresh()->background_path)->toBe($redPath)
+        ->and(Storage::disk('local')->get($redPath))->toBe(file_get_contents(resource_path('templates/idcard-panitia.png')));
 });

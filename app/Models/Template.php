@@ -75,6 +75,19 @@ class Template extends Model
             ->first();
     }
 
+    /**
+     * Template aktif dengan sasaran persis ini, tanpa jatuh ke "Peserta &
+     * pembina". Dipakai kartu panitia supaya selalu memakai template merahnya.
+     */
+    public static function activeForTarget(TemplateType $type, TemplateTarget $target): ?self
+    {
+        return self::query()
+            ->where('type', $type)
+            ->where('is_active', true)
+            ->where('applies_to', $target)
+            ->first();
+    }
+
     /** Aktifkan template ini; template lain dengan jenis dan sasaran sama dinonaktifkan. */
     public function activate(): void
     {

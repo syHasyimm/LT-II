@@ -21,6 +21,7 @@ use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -46,7 +47,15 @@ class TemplateController extends Controller
         ]);
 
         $type = TemplateType::from($data['type']);
-        $base = collect(DefaultTemplates::definitions())->first(fn ($definition) => $definition['type'] === $type);
+        $target = TemplateTarget::from($data['applies_to']);
+
+        if ($target === TemplateTarget::Panitia && $type !== TemplateType::IdCard) {
+            throw ValidationException::withMessages(['applies_to' => TemplateTarget::PANITIA_ID_CARD_ONLY]);
+        }
+
+        $definitions = collect(DefaultTemplates::definitions());
+        $base = $definitions->first(fn ($definition) => $definition['type'] === $type && $definition['applies_to'] === $target)
+            ?? $definitions->first(fn ($definition) => $definition['type'] === $type);
 
         $template = Template::query()->create([
             'type' => $type,

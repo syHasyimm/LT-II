@@ -19,7 +19,7 @@ it('menampilkan daftar template dan editor', function () {
     $this->actingAs($this->admin)
         ->get(route('admin.templates.index'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('admin/templates/index')->has('templates', 3));
+        ->assertInertia(fn ($page) => $page->component('admin/templates/index')->has('templates', 4));
 
     $this->actingAs($this->admin)
         ->get(route('admin.templates.edit', $template))
@@ -120,4 +120,31 @@ it('melarang pembina mengakses template', function () {
     $this->actingAs(User::factory()->pembina()->create())
         ->get(route('admin.templates.index'))
         ->assertForbidden();
+});
+
+it('menolak sasaran panitia untuk template sertifikat', function () {
+    $certificate = Template::query()->where('type', 'certificate')->sole();
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.templates.store'), ['type' => 'certificate', 'applies_to' => 'panitia', 'name' => 'Sertifikat Panitia'])
+        ->assertSessionHasErrors(['applies_to' => 'Sasaran Panitia hanya untuk template ID Card.']);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.templates.update', $certificate), [
+            'name' => $certificate->name,
+            'applies_to' => 'panitia',
+            'fields' => $certificate->fields,
+        ])
+        ->assertSessionHasErrors(['applies_to' => 'Sasaran Panitia hanya untuk template ID Card.']);
+});
+
+it('template ID Card panitia baru memakai field panitia', function () {
+    $this->actingAs($this->admin)
+        ->post(route('admin.templates.store'), ['type' => 'id_card', 'applies_to' => 'panitia', 'name' => 'ID Card Panitia B'])
+        ->assertSessionHasNoErrors();
+
+    $template = Template::query()->where('name', 'ID Card Panitia B')->sole();
+
+    expect($template->applies_to)->toBe(TemplateTarget::Panitia)
+        ->and(array_column($template->fields, 'content'))->toContain('{jabatan}');
 });

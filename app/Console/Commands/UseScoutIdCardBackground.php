@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\TemplateTarget;
 use App\Enums\TemplateType;
 use App\Models\Template;
 use App\Services\Templates\DefaultTemplates;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Signature('app:latar-idcard-pramuka')]
-#[Description('Mengganti gambar latar semua template ID Card dengan desain pramuka (resources/templates/idcard-pramuka.png)')]
+#[Description('Mengganti gambar latar template ID Card peserta & pembina dengan desain pramuka (resources/templates/idcard-pramuka.png)')]
 class UseScoutIdCardBackground extends Command
 {
     public function handle(): int
@@ -35,7 +36,11 @@ class UseScoutIdCardBackground extends Command
             return self::SUCCESS;
         }
 
-        $templates = Template::query()->where('type', TemplateType::IdCard)->get();
+        // Template panitia punya latar merah sendiri; jangan ditimpa latar peserta.
+        $templates = Template::query()
+            ->where('type', TemplateType::IdCard)
+            ->where('applies_to', '!=', TemplateTarget::Panitia)
+            ->get();
 
         if ($templates->isEmpty()) {
             $this->warn('Tidak ada template ID Card. Buat template ID Card dulu di halaman admin.');
