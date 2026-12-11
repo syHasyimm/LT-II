@@ -129,3 +129,25 @@ it('mengunduh template impor panitia', function () {
     $response->assertOk();
     expect($response->headers->get('content-disposition'))->toContain('template-impor-panitia.xlsx');
 });
+
+it('mengenali judul kolom dengan keterangan tambahan', function () {
+    $report = importCommittee([
+        ['Nama Sekolah', 'Nama Lengkap Panitia', 'Jabatan Panitia', 'Jenis Kelamin (L/P)'],
+        ['SMPN 1', 'Budi Santoso', 'Ketua Panitia', 'Lk'],
+        ['SMPN 2', 'Siti Aminah', 'Sekretaris', 'Pr'],
+    ]);
+
+    expect($report)->toBe(['added' => 2, 'skipped' => []])
+        ->and(CommitteeMember::query()->orderBy('name')->pluck('gender', 'name')->map(fn (Gender $gender) => $gender->value)->all())
+        ->toBe(['Budi Santoso' => 'L', 'Siti Aminah' => 'P']);
+});
+
+it('mendahulukan judul kolom yang persis sama', function () {
+    $report = importCommittee([
+        ['Nama Sekolah', 'Nama', 'Jabatan', 'Jenis Kelamin'],
+        ['SMPN 1', 'Budi Santoso', 'Ketua Panitia', 'L'],
+    ]);
+
+    expect($report['added'])->toBe(1)
+        ->and(CommitteeMember::query()->sole()->name)->toBe('Budi Santoso');
+});

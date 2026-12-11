@@ -109,14 +109,32 @@ class ImportCommittee
     {
         foreach (array_slice($rows, 0, 10) as $index => $row) {
             $columns = [];
+            $keys = array_map(fn ($cell) => $this->letters((string) $cell), $row);
 
-            foreach ($row as $column => $cell) {
-                $key = $this->letters((string) $cell);
+            // Tiap kolom dicocokkan dengan judul yang persis sama atau berawalan
+            // alias ("Jenis Kelamin (L/P)", "Jabatan Panitia"). Kecocokan persis
+            // menang, lalu alias terpanjang, agar "Nama Sekolah" tidak mengalahkan
+            // "Nama Lengkap".
+            foreach (self::COLUMNS as $field => $aliases) {
+                $best = null;
+                $bestScore = 0;
 
-                foreach (self::COLUMNS as $field => $aliases) {
-                    if (! isset($columns[$field]) && $key !== '' && in_array($key, $aliases, true)) {
-                        $columns[$field] = $column;
+                foreach ($keys as $column => $key) {
+                    if ($key === '' || in_array($column, $columns, true)) {
+                        continue;
                     }
+
+                    foreach ($aliases as $alias) {
+                        $score = $key === $alias ? 1000 : (str_starts_with($key, $alias) ? strlen($alias) : 0);
+
+                        if ($score > $bestScore) {
+                            [$best, $bestScore] = [$column, $score];
+                        }
+                    }
+                }
+
+                if ($best !== null) {
+                    $columns[$field] = $best;
                 }
             }
 
@@ -133,7 +151,7 @@ class ImportCommittee
     private function gender(string $value): ?Gender
     {
         return match ($this->letters($value)) {
-            'l', 'lakilaki', 'laki', 'pria', 'putra', 'pa' => Gender::L,
+            'l', 'lk', 'lakilaki', 'laki', 'pria', 'putra', 'pa' => Gender::L,
             'p', 'perempuan', 'wanita', 'putri', 'pi', 'pr' => Gender::P,
             default => null,
         };
