@@ -52,7 +52,8 @@ class GenerateController extends Controller
             'type' => $type->value,
             'slug' => $jenis,
             'label' => $type->label(),
-            'templates' => collect(TemplateTarget::cases())->map(fn (TemplateTarget $target) => [
+            // Panitia punya halaman sendiri; generate di sini hanya untuk anggota gudep.
+            'templates' => collect(TemplateTarget::cases())->reject(fn (TemplateTarget $target) => $target === TemplateTarget::Panitia)->values()->map(fn (TemplateTarget $target) => [
                 'target' => $target->label(),
                 'name' => Template::query()->where('type', $type)->where('applies_to', $target)->where('is_active', true)->value('name'),
             ]),

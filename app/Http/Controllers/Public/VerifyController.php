@@ -6,6 +6,7 @@ use App\Enums\GudepStatus;
 use App\Enums\MemberRole;
 use App\Enums\TemplateType;
 use App\Http\Controllers\Controller;
+use App\Models\CommitteeMember;
 use App\Models\GeneratedFile;
 use App\Services\Pdf\QrCodeService;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,14 @@ class VerifyController extends Controller
 
         $valid = $file !== null && $file->member->gudep->status === GudepStatus::Verified;
 
+        if (! $valid) {
+            $committee = CommitteeMember::query()->where('serial_number', $serial)->first();
+
+            if ($committee !== null) {
+                return $this->committee($committee, $serial, $qr);
+            }
+        }
+
         $response = Inertia::render('public/verify', [
             'serial' => $serial,
             'url' => route('verify.show', $serial),
@@ -57,9 +66,30 @@ class VerifyController extends Controller
                     : 'Peserta '.$file->member->group?->label(),
                 'issued_at' => $file->created_at?->setTimezone((string) config('camp.timezone'))->translatedFormat('j F Y'),
                 'qr' => $qr->pngDataUri(route('verify.show', $serial), 8),
+                'kind' => 'member',
             ] : null,
         ])->toResponse(request());
 
         return $valid ? $response : $response->setStatusCode(Response::HTTP_NOT_FOUND);
+    }
+
+    /** Kartu panitia sah selama data panitianya ada (dihapus = tidak sah). */
+    private function committee(CommitteeMember $member, string $serial, QrCodeService $qr): Response
+    {
+        return Inertia::render('public/verify', [
+            'serial' => $serial,
+            'url' => route('verify.show', $serial),
+            'result' => [
+                'type' => TemplateType::IdCard->value,
+                'type_label' => 'ID Card',
+                'document_label' => 'ID Card Panitia',
+                'name' => $member->name,
+                'gudep' => 'Panitia Perkemahan LT 2 · Kwarran Kepenuhan',
+                'role' => $member->position,
+                'issued_at' => $member->created_at?->setTimezone((string) config('camp.timezone'))->translatedFormat('j F Y'),
+                'qr' => $qr->pngDataUri(route('verify.show', $serial), 8),
+                'kind' => 'committee',
+            ],
+        ])->toResponse(request());
     }
 }

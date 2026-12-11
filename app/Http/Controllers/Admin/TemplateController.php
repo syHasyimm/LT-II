@@ -8,6 +8,7 @@ use App\Enums\TemplateType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateTemplateRequest;
 use App\Models\ActivityLog;
+use App\Models\CommitteeMember;
 use App\Models\GeneratedFile;
 use App\Models\Member;
 use App\Models\Template;
@@ -19,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -76,6 +78,10 @@ class TemplateController extends Controller
     {
         $type = $template->type;
 
+        if ($template->applies_to === TemplateTarget::Panitia) {
+            return $this->renderEdit($template, $this->committeeSamples());
+        }
+
         $members = Member::query()
             ->whereHas('gudep', fn ($query) => $query->whereIn('status', [GudepStatus::Verified, GudepStatus::Submitted]))
             ->with('gudep')
@@ -91,6 +97,12 @@ class TemplateController extends Controller
                 'photo_url' => $member->photo_path ? route('members.photo', $member->id) : null,
             ]));
 
+        return $this->renderEdit($template, $samples);
+    }
+
+    /** @param  Collection<int, array<string, mixed>>  $samples */
+    private function renderEdit(Template $template, Collection $samples): Response
+    {
         return Inertia::render('admin/templates/edit', [
             'template' => [
                 ...$this->summary($template),
@@ -99,6 +111,24 @@ class TemplateController extends Controller
             'samples' => $samples->values(),
             'targets' => collect(TemplateTarget::cases())->map(fn ($target) => ['value' => $target->value, 'label' => $target->label()]),
         ]);
+    }
+
+    /**
+     * Contoh panitia untuk editor template panitia: data contoh + hingga 40 panitia.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function committeeSamples(): Collection
+    {
+        $members = CommitteeMember::query()->orderBy('name')->limit(40)->get();
+
+        return collect([['id' => null, 'label' => 'Budi Santoso (contoh)', 'values' => RenderSubject::sampleCommittee()->values, 'photo_url' => null]])
+            ->merge($members->map(fn (CommitteeMember $member) => [
+                'id' => $member->id,
+                'label' => "{$member->name} · {$member->position}",
+                'values' => RenderSubject::fromCommittee($member)->values,
+                'photo_url' => $member->photo_path ? route('admin.committee.photo', $member->id) : null,
+            ]));
     }
 
     public function update(UpdateTemplateRequest $request, Template $template): RedirectResponse
@@ -183,6 +213,15 @@ class TemplateController extends Controller
     /** Pratinjau PDF dengan data contoh atau anggota terpilih (FR-TPL-04). */
     public function preview(Request $request, Template $template, TemplateRenderer $renderer): HttpResponse
     {
+        if ($template->applies_to === TemplateTarget::Panitia) {
+            // Editor mengirim id contoh sebagai `member`; untuk template panitia id itu milik panitia.
+            $committeeId = $request->integer('committee') ?: $request->integer('member');
+            $committee = $committeeId ? CommitteeMember::query()->find($committeeId) : null;
+            $subject = $committee ? RenderSubject::fromCommittee($committee) : RenderSubject::sampleCommittee();
+
+            return $renderer->pdf($template, [$subject])->stream('pratinjau-'.str($template->name)->slug().'.pdf');
+        }
+
         $member = $request->filled('member') ? Member::query()->with('gudep')->find($request->integer('member')) : null;
         $subject = $member
             ? RenderSubject::fromMember($member, $this->serialFor($member, $template->type))

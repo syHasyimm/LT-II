@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\TemplateTarget;
+use App\Enums\TemplateType;
+use App\Models\CommitteeMember;
 use App\Models\Template;
 use App\Models\User;
 use App\Services\Templates\DefaultTemplates;
@@ -147,4 +149,23 @@ it('template ID Card panitia baru memakai field panitia', function () {
 
     expect($template->applies_to)->toBe(TemplateTarget::Panitia)
         ->and(array_column($template->fields, 'content'))->toContain('{jabatan}');
+});
+
+it('pratinjau template panitia memakai data contoh panitia', function () {
+    Storage::fake('local');
+    DefaultTemplates::install();
+    $template = Template::activeForTarget(TemplateType::IdCard, TemplateTarget::Panitia);
+    $member = CommitteeMember::factory()->create(['name' => 'Siti Aminah', 'position' => 'Sekretaris']);
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.templates.edit', $template))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('samples.0.values.jabatan', 'Seksi Acara')
+            ->where('samples.1.id', $member->id)
+            ->where('samples.1.values.jabatan', 'Sekretaris'));
+
+    $this->actingAs($admin)->get(route('admin.templates.preview', $template))->assertOk()->assertHeader('content-type', 'application/pdf');
+    $this->actingAs($admin)->get(route('admin.templates.preview', ['template' => $template, 'committee' => $member->id]))->assertOk()->assertHeader('content-type', 'application/pdf');
 });

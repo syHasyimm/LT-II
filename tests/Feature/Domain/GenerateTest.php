@@ -163,3 +163,10 @@ it('tidak menumpuk memori saat worker membuat banyak sertifikat berturut-turut',
     $growthMb = ($usage[6] - $usage[1]) / 1048576;
     expect($growthMb)->toBeLessThan(3.0);
 });
+
+it('halaman generate tidak menampilkan sasaran panitia', function (string $route) {
+    $this->actingAs($this->admin)
+        ->get(route($route))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('templates', 3)->where('templates', fn ($templates) => collect($templates)->pluck('target')->doesntContain('Panitia')));
+})->with(['admin.id-cards.index', 'admin.certificates.index']);
