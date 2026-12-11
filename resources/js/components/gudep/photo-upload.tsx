@@ -11,6 +11,8 @@ type PhotoUploadProps = {
     disabled?: boolean;
     /** `circle` untuk halaman form (M3b), `bar` untuk kartu pembina (M3c). */
     variant?: 'circle' | 'bar';
+    /** Keterangan kecil di kanan varian `bar`. */
+    hint?: string;
 };
 
 /**
@@ -28,6 +30,7 @@ export function PhotoUpload({
     maxUploadMb,
     disabled = false,
     variant = 'circle',
+    hint = 'Wajib · ID Card',
 }: PhotoUploadProps) {
     const id = useId();
     const [preview, setPreview] = useState<string | null>(null);
@@ -92,9 +95,7 @@ export function PhotoUpload({
                     <span className="flex-1 text-sm font-bold text-maroon-700">
                         {shown ? 'Ganti pas foto' : 'Unggah pas foto'}
                     </span>
-                    <span className="text-xs text-ink-soft">
-                        Wajib · ID Card
-                    </span>
+                    <span className="text-xs text-ink-soft">{hint}</span>
                     {input}
                 </label>
                 <InputError message={error} />

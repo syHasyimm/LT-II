@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    BadgeCheck,
     CalendarClock,
     FileBadge2,
     Home,
@@ -43,6 +44,7 @@ const adminNav: AdminNavItem[] = [
     },
     { href: '/admin/template', label: 'Template', icon: LayoutTemplate },
     { href: '/admin/id-card', label: 'ID Card', icon: IdCard },
+    { href: '/admin/panitia', label: 'Panitia', icon: BadgeCheck },
     { href: '/admin/sertifikat', label: 'Sertifikat', icon: FileBadge2 },
     { href: '/admin/jadwal', label: 'Jadwal Pendaftaran', icon: CalendarClock },
 ];

@@ -100,7 +100,7 @@ class TemplateController extends Controller
         return $this->renderEdit($template, $samples);
     }
 
-    /** @param  Collection<int, array<string, mixed>>  $samples */
+    /** @param  Collection<int, array{id: int|null, label: string, values: array<string, string>, photo_url: string|null}>  $samples */
     private function renderEdit(Template $template, Collection $samples): Response
     {
         return Inertia::render('admin/templates/edit', [
@@ -116,7 +116,7 @@ class TemplateController extends Controller
     /**
      * Contoh panitia untuk editor template panitia: data contoh + hingga 40 panitia.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, array{id: int|null, label: string, values: array<string, string>, photo_url: string|null}>
      */
     private function committeeSamples(): Collection
     {

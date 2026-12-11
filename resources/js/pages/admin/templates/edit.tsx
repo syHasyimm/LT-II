@@ -317,14 +317,21 @@ export default function TemplateEditor({ template, samples, targets }: Props) {
                                 }
                                 className="rounded-full bg-white px-2 py-0.5 text-ink outline-none"
                             >
-                                {targets.map((target) => (
-                                    <option
-                                        key={target.value}
-                                        value={target.value}
-                                    >
-                                        {target.label}
-                                    </option>
-                                ))}
+                                {targets
+                                    // Sasaran Panitia hanya untuk ID Card.
+                                    .filter(
+                                        (target) =>
+                                            template.type === 'id_card' ||
+                                            target.value !== 'panitia',
+                                    )
+                                    .map((target) => (
+                                        <option
+                                            key={target.value}
+                                            value={target.value}
+                                        >
+                                            {target.label}
+                                        </option>
+                                    ))}
                             </select>
                         </label>
                         {form.isDirty && (

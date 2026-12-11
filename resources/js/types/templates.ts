@@ -26,7 +26,7 @@ export type TemplateSummary = {
     name: string;
     type: 'id_card' | 'certificate';
     type_label: string;
-    applies_to: 'peserta' | 'pembina' | 'all';
+    applies_to: 'peserta' | 'pembina' | 'all' | 'panitia';
     applies_label: string;
     width_mm: number;
     height_mm: number;

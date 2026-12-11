@@ -12,6 +12,8 @@ type Result = {
     name: string;
     gudep: string;
     role: string;
+    /** `committee` untuk ID Card panitia, `member` untuk anggota gudep. */
+    kind: 'member' | 'committee';
     issued_at: string | null;
     qr: string;
 };
@@ -121,11 +123,19 @@ export default function Verify({ serial, url, result }: Props) {
                                         />
                                         <Row label="Nama" value={result.name} />
                                         <Row
-                                            label="Gudep"
+                                            label={
+                                                result.kind === 'committee'
+                                                    ? 'Keterangan'
+                                                    : 'Gudep'
+                                            }
                                             value={result.gudep}
                                         />
                                         <Row
-                                            label="Peran"
+                                            label={
+                                                result.kind === 'committee'
+                                                    ? 'Jabatan'
+                                                    : 'Peran'
+                                            }
                                             value={result.role}
                                         />
                                         <Row

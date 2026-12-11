@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Committee\ImportCommittee;
 use App\Actions\Committee\SaveCommitteeMember;
 use App\Enums\TemplateTarget;
 use App\Enums\TemplateType;
@@ -62,6 +63,7 @@ class CommitteeController extends Controller
             'template' => $template ? ['name' => $template->name] : null,
             'maxUploadMb' => (int) round(config('camp.max_photo_kb') / 1024),
             'printLimit' => self::PRINT_LIMIT,
+            'importMaxRows' => ImportCommittee::MAX_ROWS,
         ]);
     }
 

@@ -1,5 +1,6 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
 import { Copy, IdCard, FileBadge2, Plus, Star, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Field } from '@/components/form/field';
 import { Button } from '@/components/ui/button';
@@ -188,6 +189,13 @@ function TemplateCard({ template }: { template: TemplateSummary }) {
 }
 
 function NewTemplateDialog({ targets }: { targets: Option[] }) {
+    const [type, setType] = useState<'id_card' | 'certificate'>('id_card');
+    // Sasaran Panitia hanya untuk ID Card.
+    const shownTargets =
+        type === 'id_card'
+            ? targets
+            : targets.filter((target) => target.value !== 'panitia');
+
     return (
         <Dialog>
             <DialogTrigger asChild>
@@ -210,17 +218,29 @@ function NewTemplateDialog({ targets }: { targets: Option[] }) {
                                 <span className="text-sm font-semibold text-ink">
                                     Jenis
                                 </span>
-                                <Segmented
-                                    name="type"
-                                    defaultValue="id_card"
-                                    options={[
-                                        { value: 'id_card', label: 'ID Card' },
-                                        {
-                                            value: 'certificate',
-                                            label: 'Sertifikat',
-                                        },
-                                    ]}
-                                />
+                                <div
+                                    onChange={(event) =>
+                                        setType(
+                                            (event.target as HTMLInputElement)
+                                                .value as typeof type,
+                                        )
+                                    }
+                                >
+                                    <Segmented
+                                        name="type"
+                                        defaultValue="id_card"
+                                        options={[
+                                            {
+                                                value: 'id_card',
+                                                label: 'ID Card',
+                                            },
+                                            {
+                                                value: 'certificate',
+                                                label: 'Sertifikat',
+                                            },
+                                        ]}
+                                    />
+                                </div>
                             </div>
                             <div className="grid gap-2">
                                 <span className="text-sm font-semibold text-ink">
@@ -229,7 +249,7 @@ function NewTemplateDialog({ targets }: { targets: Option[] }) {
                                 <Segmented
                                     name="applies_to"
                                     defaultValue="peserta"
-                                    options={targets}
+                                    options={shownTargets}
                                 />
                             </div>
                             <Field

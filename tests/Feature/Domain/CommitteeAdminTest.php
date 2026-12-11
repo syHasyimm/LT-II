@@ -40,6 +40,7 @@ it('menampilkan daftar panitia', function () {
             ->where('members.0.has_photo', false)
             ->where('template.name', 'ID Card Panitia 2026')
             ->where('printLimit', 60)
+            ->where('importMaxRows', 100)
             ->where('maxUploadMb', 2));
 });
 
