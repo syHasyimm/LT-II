@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  */
 class SerialNumberService
 {
+    private const COMMITTEE_COUNTER = 'panitia';
+
     public function assign(Member $member, TemplateType $type): GeneratedFile
     {
         $existing = $this->find($member, $type);
@@ -49,6 +51,34 @@ class SerialNumberService
             // Job lain lebih dulu memberi nomor untuk anggota ini.
             return $this->find($member, $type) ?? throw new \RuntimeException('Gagal memberi nomor seri.');
         }
+    }
+
+    /**
+     * Nomor seri berikutnya untuk ID Card panitia (`LT2-<tahun>-PNT-0001`).
+     * Penghitung `panitia` terpisah dari peserta; panggil di dalam transaksi
+     * pemanggil agar kunci baris penghitung bertahan sampai panitia tersimpan.
+     *
+     * @return array{sequence: int, serial: string}
+     */
+    public function nextCommittee(): array
+    {
+        DB::table('serial_counters')->insertOrIgnore([
+            'type' => self::COMMITTEE_COUNTER,
+            'last' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $next = (int) DB::table('serial_counters')->where('type', self::COMMITTEE_COUNTER)->lockForUpdate()->value('last') + 1;
+
+        DB::table('serial_counters')->where('type', self::COMMITTEE_COUNTER)->update(['last' => $next, 'updated_at' => now()]);
+
+        return ['sequence' => $next, 'serial' => self::formatCommittee($next)];
+    }
+
+    public static function formatCommittee(int $sequence): string
+    {
+        return sprintf('%s-%d-PNT-%04d', config('camp.serial_prefix'), config('camp.event_year'), $sequence);
     }
 
     public static function format(TemplateType $type, int $sequence): string
