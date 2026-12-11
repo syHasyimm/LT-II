@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CommitteeController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\GenerateController;
@@ -52,6 +53,13 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::get('{jenis}/gudep/{gudep}/pdf', [GenerateController::class, 'print'])->whereIn('jenis', ['id-card', 'sertifikat'])->name('generate.print');
         Route::get('{jenis}/zip', [GenerateController::class, 'zip'])->whereIn('jenis', ['id-card', 'sertifikat'])->name('generate.zip');
         Route::get('berkas/{generatedFile}', [GenerateController::class, 'download'])->name('generated.download');
+
+        Route::get('panitia', [CommitteeController::class, 'index'])->name('committee.index');
+        Route::post('panitia', [CommitteeController::class, 'store'])->name('committee.store');
+        Route::get('panitia/kartu', [CommitteeController::class, 'print'])->name('committee.print');
+        Route::post('panitia/{committeeMember}', [CommitteeController::class, 'update'])->whereNumber('committeeMember')->name('committee.update');
+        Route::delete('panitia/{committeeMember}', [CommitteeController::class, 'destroy'])->whereNumber('committeeMember')->name('committee.destroy');
+        Route::get('panitia/{committeeMember}/foto', [CommitteeController::class, 'photo'])->whereNumber('committeeMember')->name('committee.photo');
 
         Route::get('jadwal', [ScheduleController::class, 'edit'])->name('schedule.edit');
         Route::put('jadwal', [ScheduleController::class, 'update'])->name('schedule.update');
