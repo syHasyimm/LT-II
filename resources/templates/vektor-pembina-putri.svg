@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 748" width="600" height="748">
+  <!-- Vektor pembina pramuka putri (berjilbab) untuk ID Card panitia tanpa foto. -->
+  <rect width="600" height="748" fill="#F1E6CF"/>
+  <circle cx="300" cy="330" r="250" fill="#E8D7B4"/>
+  <!-- badan: kemeja cokelat muda -->
+  <path d="M48 748 C56 610 124 552 210 534 L390 534 C476 552 544 610 552 748 Z" fill="#C9A46B"/>
+  <path d="M104 600 L204 556 L214 580 L118 628 Z" fill="#8A6438"/>
+  <path d="M496 600 L396 556 L386 580 L482 628 Z" fill="#8A6438"/>
+  <!-- jilbab cokelat menutup kepala, leher, dan bahu -->
+  <path d="M300 170 C192 170 160 262 162 352 C164 440 182 500 150 560 C220 600 380 600 450 560 C418 500 436 440 438 352 C440 262 408 170 300 170 Z" fill="#6B4A2F"/>
+  <path d="M300 186 C214 186 186 256 186 330 C186 330 214 214 300 214 C386 214 414 330 414 330 C414 256 386 186 300 186 Z" fill="#7C5838"/>
+  <!-- wajah -->
+  <ellipse cx="300" cy="350" rx="96" ry="116" fill="#D39A6C"/>
+  <path d="M204 330 C214 250 260 230 300 230 C340 230 386 250 396 330 C378 272 342 254 300 254 C258 254 222 272 204 330 Z" fill="#6B4A2F"/>
+  <!-- setangan leher merah putih di atas jilbab -->
+  <path d="M206 540 L394 540 L300 712 Z" fill="#FFFFFF"/>
+  <path d="M226 540 L374 540 L300 682 Z" fill="#C8102E"/>
+  <path d="M206 540 C248 566 352 566 394 540 L384 528 C342 550 258 550 216 528 Z" fill="#A50D25"/>
+  <circle cx="300" cy="594" r="17" fill="#C9A24A" stroke="#8A6A1E" stroke-width="5"/>
+  <!-- saku -->
+  <rect x="146" y="654" width="88" height="70" rx="8" fill="#B8925A"/>
+  <rect x="366" y="654" width="88" height="70" rx="8" fill="#B8925A"/>
+  <rect x="146" y="654" width="88" height="20" rx="6" fill="#A98348"/>
+  <rect x="366" y="654" width="88" height="20" rx="6" fill="#A98348"/>
+  <!-- mata, alis, hidung, senyum -->
+  <ellipse cx="262" cy="352" rx="10" ry="12" fill="#2B1B12"/>
+  <ellipse cx="338" cy="352" rx="10" ry="12" fill="#2B1B12"/>
+  <path d="M244 326 C254 318 270 318 280 324" stroke="#2B1B12" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M320 324 C330 318 346 318 356 326" stroke="#2B1B12" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M300 360 L292 394 L306 396" stroke="#A86F47" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M268 420 C286 438 314 438 332 420" stroke="#9B3A2E" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <ellipse cx="238" cy="398" rx="16" ry="9" fill="#E08A7A" opacity="0.5"/>
+  <ellipse cx="362" cy="398" rx="16" ry="9" fill="#E08A7A" opacity="0.5"/>
+</svg>

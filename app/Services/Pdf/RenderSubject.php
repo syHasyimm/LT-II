@@ -2,7 +2,9 @@
 
 namespace App\Services\Pdf;
 
+use App\Enums\Gender;
 use App\Enums\MemberRole;
+use App\Models\CommitteeMember;
 use App\Models\Member;
 use App\Services\Files\PrivateFileService;
 
@@ -46,6 +48,59 @@ final readonly class RenderSubject
         );
     }
 
+    /** Data kartu panitia: pita berisi jabatan, foto atau vektor sesuai jenis kelamin. */
+    public static function fromCommittee(CommitteeMember $member): self
+    {
+        return new self(
+            values: self::committeeValues($member->name, $member->position, $member->serial_number),
+            photoDataUri: self::committeePhoto($member),
+            qrContent: route('verify.show', $member->serial_number),
+        );
+    }
+
+    /** Data contoh untuk pratinjau template panitia. */
+    public static function sampleCommittee(string $serial = 'LT2-2026-PNT-0001'): self
+    {
+        return new self(
+            values: self::committeeValues('Budi Santoso', 'Seksi Acara', $serial),
+            photoDataUri: self::committeeVector(Gender::L),
+            qrContent: route('verify.show', $serial),
+        );
+    }
+
+    /** Vektor pembina pramuka putra/putri sebagai data URI PNG (dompdf tidak andal merender SVG). */
+    public static function committeeVector(Gender $gender): string
+    {
+        $file = $gender === Gender::P ? 'vektor-pembina-putri.png' : 'vektor-pembina-putra.png';
+
+        return 'data:image/png;base64,'.base64_encode((string) file_get_contents(resource_path("templates/{$file}")));
+    }
+
+    /** @return array<string, string> */
+    private static function committeeValues(string $name, string $position, string $serial): array
+    {
+        return [
+            'nama' => $name,
+            'jabatan' => $position,
+            'peran' => $position,
+            'peran_lengkap' => $position,
+            'sebagai' => $position,
+            'gudep' => 'Panitia Perkemahan',
+            'sekolah' => 'Kwarran Kepenuhan',
+            'npsn' => '',
+            'penanggung_jawab' => '',
+            'alamat' => '',
+            'kwartir' => '',
+            'nomor_seri' => $serial,
+            'tahun' => (string) config('camp.event_year'),
+        ];
+    }
+
+    private static function committeePhoto(CommitteeMember $member): string
+    {
+        return self::fileDataUri($member->photo_path) ?? self::committeeVector($member->gender);
+    }
+
     /** Data contoh untuk pratinjau template tanpa anggota. */
     public static function sample(string $serial = 'LT2-2026-ID-0021'): self
     {
@@ -71,14 +126,17 @@ final readonly class RenderSubject
 
     private static function photo(Member $member): ?string
     {
+        return self::fileDataUri($member->photo_path);
+    }
+
+    private static function fileDataUri(?string $path): ?string
+    {
         $files = app(PrivateFileService::class);
 
-        if (! $files->exists($member->photo_path)) {
+        if ($path === null || ! $files->exists($path)) {
             return null;
         }
 
-        /** @var string $path */
-        $path = $member->photo_path;
         $mime = str_ends_with(strtolower($path), '.png') ? 'image/png' : 'image/jpeg';
 
         return "data:{$mime};base64,".base64_encode($files->get($path));
